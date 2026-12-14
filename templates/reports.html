@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Reports — FIMS.{% endblock %}
+
+{% block content %}
+<section class="page-header anim-fade-up">
+    <div class="eyebrow"><span class="eyebrow-accent">&#9679;</span> AUDIT EXPORTS</div>
+    <h1 class="section-heading">Security reports.</h1>
+    <p class="lead-subtitle">Your monitoring history, organized and accessible.</p>
+</section>
+
+<!-- Three Minimalist Report Cards -->
+<div class="row g-4 mb-4 anim-panel">
+    <div class="col-md-4">
+        <div class="glass-panel h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="metric-icon mb-3" style="color: var(--accent-primary);"><i class="bi bi-file-earmark-pdf"></i></div>
+                <h2 class="h6 fw-semibold mb-2">Generate PDF</h2>
+                <p class="small mb-4" style="color: var(--text-secondary);">
+                    Formatted executive security audit report with folder summaries, SHA-256 verification counts, and alert tables.
+                </p>
+            </div>
+            <a href="{{ url_for('reports.download_pdf') }}" class="btn-obsidian-primary w-100">
+                <i class="bi bi-download"></i> Download PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="glass-panel h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="metric-icon mb-3"><i class="bi bi-filetype-csv"></i></div>
+                <h2 class="h6 fw-semibold mb-2">Export CSV</h2>
+                <p class="small mb-4" style="color: var(--text-secondary);">
+                    Structured spreadsheet export of monitored directories, file integrity metrics, alerts, and recent activity logs.
+                </p>
+            </div>
+            <a href="{{ url_for('reports.download_csv') }}" class="btn-obsidian-ghost w-100">
+                <i class="bi bi-download"></i> Download CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="glass-panel h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="metric-icon mb-3"><i class="bi bi-clipboard-data"></i></div>
+                <h2 class="h6 fw-semibold mb-2">View recent reports</h2>
+                <p class="small mb-4" style="color: var(--text-secondary);">
+                    Inspect all report exports and audit events recorded in your FIMS activity timeline.
+                </p>
+            </div>
+            <a href="{{ url_for('dashboard.activity_logs', category='REPORT') }}" class="btn-obsidian-ghost w-100">
+                <i class="bi bi-clock-history"></i> View Export History
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Live Summary Snapshot -->
+<div class="glass-panel anim-panel">
+    <div class="panel-header">
+        <h2 class="panel-title"><i class="bi bi-bar-chart"></i> Current Integrity Snapshot</h2>
+        <span class="small" style="color: var(--text-muted);">Last scan: {{ stats.last_scan_at }}</span>
+    </div>
+    <div class="obsidian-table-wrap">
+        <table class="obsidian-table">
+            <tr><th>Monitored Folders</th><td>{{ stats.folder_count }}</td><th>Total Monitored Files</th><td>{{ stats.total_files }}</td></tr>
+            <tr><th>Intact Files</th><td style="color: var(--accent-primary);">{{ stats.intact_files }}</td><th>Modified Files</th><td style="color: var(--status-danger);">{{ stats.modified_files }}</td></tr>
+            <tr><th>New Files Detected</th><td style="color: var(--status-info);">{{ stats.new_files }}</td><th>Deleted Files</th><td style="color: var(--status-danger);">{{ stats.deleted_files }}</td></tr>
+            <tr><th>Total Security Alerts</th><td>{{ stats.total_alerts }}</td><th>Unreviewed Alerts</th><td style="color: var(--status-warning);">{{ stats.unreviewed_alerts }}</td></tr>
+        </table>
+    </div>
+</div>
+{% endblock %}

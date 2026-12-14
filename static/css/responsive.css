@@ -1,0 +1,60 @@
+/* FIMS. — Responsive Layout Rules */
+
+@media (max-width: 991.98px) {
+    .app-container,
+    .obsidian-header-inner {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .header-nav {
+        display: none;
+    }
+
+    .mobile-menu-btn {
+        display: inline-flex;
+    }
+
+    .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .page-header {
+        padding: 1.75rem 0 1.25rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .metric-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .status-pill-text {
+        display: none;
+    }
+
+    .floating-dock {
+        overflow-x: auto;
+        max-width: 100%;
+        scrollbar-width: none;
+    }
+
+    .floating-dock::-webkit-scrollbar {
+        display: none;
+    }
+
+    .dock-item {
+        padding: 0.4rem 0.68rem;
+        font-size: 0.66rem;
+    }
+
+    .glass-panel,
+    .glass-panel-static {
+        padding: 1.1rem;
+    }
+
+    .panel-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

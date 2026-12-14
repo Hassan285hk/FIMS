@@ -1,0 +1,4 @@
+EMPLOYEE DIRECTORY SNAPSHOT
+1001 | Alice Johnson | Security Analyst | Active
+1002 | Bob Martinez  | Network Engineer | Active
+1003 | Carol Chen    | SOC Lead         | Active

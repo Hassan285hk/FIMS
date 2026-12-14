@@ -1,0 +1,93 @@
+/* FIMS. — Restrained Motion & Entrance Animations */
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes wipeIn {
+    from {
+        opacity: 0;
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes panelReveal {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes statusPulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.55;
+        transform: scale(0.88);
+    }
+}
+
+.anim-fade-up {
+    animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-fade-in {
+    animation: fadeIn 0.35s ease both;
+}
+
+.anim-wipe-in {
+    animation: wipeIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-panel {
+    animation: panelReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.status-pill.is-active .status-dot {
+    animation: statusPulse 2.4s ease-in-out infinite;
+}
+
+.integrity-bar-fill {
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal.fade .modal-dialog {
+    transition: transform 0.22s ease-out, opacity 0.22s ease-out;
+    transform: scale(0.97);
+}
+
+.modal.show .modal-dialog {
+    transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

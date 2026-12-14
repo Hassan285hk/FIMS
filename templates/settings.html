@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Settings — FIMS.{% endblock %}
+
+{% block content %}
+<section class="page-header anim-fade-up">
+    <div class="eyebrow"><span class="eyebrow-accent">&#9679;</span> SYSTEM PREFERENCES</div>
+    <h1 class="section-heading">Settings &amp; policy.</h1>
+    <p class="lead-subtitle">Configure scanning intervals, watchdog behavior, and file inspection limits.</p>
+</section>
+
+<div class="row g-4 anim-panel">
+    <div class="col-lg-7">
+        <div class="glass-panel">
+            <div class="panel-header">
+                <h2 class="panel-title"><i class="bi bi-sliders"></i> Engine Configuration</h2>
+            </div>
+            <form method="POST" action="{{ url_for('dashboard.settings_page') }}">
+                <div class="mb-3">
+                    <label class="form-label small" style="color: var(--text-secondary);">Periodic Scan Interval (seconds)</label>
+                    <input type="number" name="scan_interval_seconds" min="3" max="3600"
+                           value="{{ settings.get('scan_interval_seconds', '10') }}" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small" style="color: var(--text-secondary);">Watchdog Event Debounce Delay (seconds)</label>
+                    <input type="number" step="0.5" min="0.5" max="30"
+                           value="{{ settings.get('debounce_seconds', '1.5') }}" name="debounce_seconds" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small" style="color: var(--text-secondary);">Max File Size to Hash (MB)</label>
+                    <input type="number" name="max_file_size_mb" min="1" max="2048"
+                           value="{{ settings.get('max_file_size_mb', '100') }}" class="form-control">
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" name="watchdog_enabled" id="watchdogSwitch"
+                           {% if settings.get('watchdog_enabled', 'true') == 'true' %}checked{% endif %}>
+                    <label class="form-check-label small" for="watchdogSwitch">Enable Real-Time Watchdog Monitoring (with polling fallback)</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" name="ignore_hidden_files" id="hiddenSwitch"
+                           {% if settings.get('ignore_hidden_files', 'true') == 'true' %}checked{% endif %}>
+                    <label class="form-check-label small" for="hiddenSwitch">Ignore Hidden Dotfiles &amp; System Metadata</label>
+                </div>
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" name="auto_monitor_on_start" id="autoStartSwitch"
+                           {% if settings.get('auto_monitor_on_start', 'false') == 'true' %}checked{% endif %}>
+                    <label class="form-check-label small" for="autoStartSwitch">Automatically Start Monitoring on Server Launch</label>
+                </div>
+                <button type="submit" class="btn-obsidian-primary">Save Settings</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="glass-panel h-100">
+            <div class="panel-header">
+                <h2 class="panel-title"><i class="bi bi-shield-lock"></i> Security Principles</h2>
+            </div>
+            <ul class="small ps-3 mb-3" style="color: var(--text-secondary);">
+                <li class="mb-2">Files are streamed in 64 KB binary chunks and are never executed or uploaded.</li>
+                <li class="mb-2">Only SHA-256 digests and metadata are stored in SQLite; file contents are never saved.</li>
+                <li class="mb-2">Path validation blocks drive roots, OS directories, path traversal, and escaping symlinks.</li>
+                <li class="mb-2">Normal integrity scans never overwrite trusted baselines without explicit confirmation.</li>
+            </ul>
+            <div class="p-3 rounded-3 small" style="background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.22); color: var(--status-warning);">
+                <strong>Important Limitation:</strong> If an attacker can modify both the monitored files and the local SQLite
+                baseline database, integrity verification may be compromised.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

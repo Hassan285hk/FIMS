@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}File Integrity — FIMS.{% endblock %}
+
+{% block content %}
+<section class="page-header anim-fade-up">
+    <div class="eyebrow"><span class="eyebrow-accent">&#9679;</span> SHA-256 REGISTRY</div>
+    <h1 class="section-heading">File integrity.</h1>
+    <p class="lead-subtitle">Every change matters. Verify every file against its trusted cryptographic baseline.</p>
+</section>
+
+<!-- Search & Filter Bar -->
+<div class="glass-panel-static mb-4 anim-panel">
+    <form method="GET" action="{{ url_for('files.integrity_page') }}" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by file name, path, or SHA-256 hash...">
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                {% for opt in ['ALL', 'INTACT', 'MODIFIED', 'NEW', 'DELETED', 'RENAMED', 'ERROR'] %}
+                <option value="{{ opt }}" {% if status_filter == opt %}selected{% endif %}>Status: {{ opt }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn-obsidian-primary flex-grow-1">Filter</button>
+            <a href="{{ url_for('files.integrity_page') }}" class="btn-obsidian-ghost">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Integrity Table -->
+<div class="glass-panel anim-panel">
+    <div class="panel-header">
+        <h2 class="panel-title"><i class="bi bi-fingerprint"></i> Tracked Files ({{ files|length }})</h2>
+    </div>
+
+    {% if files %}
+    <div class="obsidian-table-wrap">
+        <table class="obsidian-table">
+            <thead>
+                <tr>
+                    <th>File Name</th>
+                    <th>SHA-256 Hash</th>
+                    <th>Size</th>
+                    <th>Last Modified</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for f in files %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ f.file_name }}</div>
+                        <div class="small" style="color: var(--text-muted); max-width: 280px; word-break: break-all;">{{ f.file_path }}</div>
+                    </td>
+                    <td>
+                        <div class="hash-mono" title="{{ f.sha256_hash or 'Not in baseline' }}">
+                            {% if f.sha256_hash %}
+                                {{ f.sha256_hash[:16] }}&hellip;{{ f.sha256_hash[-8:] }}
+                            {% else %}
+                                <span style="color: var(--text-muted);">Unbaselined</span>
+                            {% endif %}
+                        </div>
+                        {% if f.current_hash and f.sha256_hash and f.current_hash != f.sha256_hash %}
+                        <div class="hash-mono mt-1" style="color: var(--status-danger);" title="{{ f.current_hash }}">
+                            Now: {{ f.current_hash[:16] }}&hellip;{{ f.current_hash[-8:] }}
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ f.current_size or f.file_size }} B</td>
+                    <td class="small" style="color: var(--text-secondary);">{{ f.current_modified or f.last_modified or 'N/A' }}</td>
+                    <td><span class="status-badge badge-{{ f.integrity_status|lower }}">{{ f.integrity_status }}</span></td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn-obsidian-ghost btn-sm-obsidian"
+                                    onclick='showHashModal({{ f.file_name|tojson }}, {{ f.file_path|tojson }}, {{ f.integrity_status|tojson }}, {{ f.sha256_hash|tojson }}, {{ f.current_hash|tojson }}, {{ (f.current_modified or f.last_modified)|tojson }}, {{ f.last_verified_at|tojson }})'>
+                                Inspect
+                            </button>
+                            <form action="{{ url_for('files.verify_single_file', file_id=f.id) }}" method="POST">
+                                <button type="submit" class="btn-obsidian-primary btn-sm-obsidian">Verify</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-file-earmark-lock"></i>
+        <p class="mb-0 small">No files match the current filter. Register a directory and create a baseline first.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Hash Comparison Modal -->
+<div class="modal fade" id="hashDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6 fw-semibold"><i class="bi bi-fingerprint me-2" style="color: var(--accent-primary);"></i>SHA-256 Digest Inspection</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modal-match-banner" class="obsidian-alert mb-3"></div>
+                <table class="obsidian-table">
+                    <tr><th style="width: 170px;">File Name</th><td id="modal-file-name"></td></tr>
+                    <tr><th>Full Path</th><td id="modal-file-path" class="small" style="color: var(--text-secondary);"></td></tr>
+                    <tr><th>Integrity Status</th><td id="modal-file-status" class="fw-semibold"></td></tr>
+                    <tr><th>Baseline SHA-256</th><td id="modal-baseline-hash" class="hash-mono"></td></tr>
+                    <tr><th>Current SHA-256</th><td id="modal-current-hash" class="hash-mono"></td></tr>
+                    <tr><th>Last Modified</th><td id="modal-last-modified"></td></tr>
+                    <tr><th>Last Verified</th><td id="modal-verified-at"></td></tr>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-obsidian-ghost btn-sm-obsidian" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

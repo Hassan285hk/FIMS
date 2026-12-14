@@ -1,0 +1,8 @@
+# FIMS Protected System Configuration
+firewall_mode=strict
+ssh_root_login=disabled
+audit_logging=enabled
+hash_algorithm=SHA-256
+
+# UNAUTHORIZED_CHANGE_AT=2026-12-14 22:24:22
+ssh_root_login=enabled

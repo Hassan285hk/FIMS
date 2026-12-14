@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Security Alerts — FIMS.{% endblock %}
+
+{% block content %}
+<section class="page-header anim-fade-up">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <div class="eyebrow"><span class="eyebrow-accent">&#9679;</span> INCIDENT TRIAGE</div>
+            <h1 class="section-heading">Security events.</h1>
+            <p class="lead-subtitle">Stay informed about changes across your protected files.</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <form action="{{ url_for('alerts.mark_all_reviewed') }}" method="POST">
+                <button type="submit" class="btn-obsidian-primary btn-sm-obsidian">Mark All Reviewed</button>
+            </form>
+            <a href="{{ url_for('alerts.export_alerts_csv') }}" class="btn-obsidian-ghost btn-sm-obsidian">
+                <i class="bi bi-download"></i> Export CSV
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Filters -->
+<div class="glass-panel-static mb-4 anim-panel">
+    <form method="GET" action="{{ url_for('alerts.alerts_page') }}" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search file name, path, or details...">
+        </div>
+        <div class="col-md-2">
+            <select name="severity" class="form-select">
+                {% for s in ['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'INFO'] %}
+                <option value="{{ s }}" {% if severity == s %}selected{% endif %}>Severity: {{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="event_type" class="form-select">
+                {% for e in ['ALL', 'MODIFIED', 'NEW', 'DELETED', 'RENAMED', 'ERROR'] %}
+                <option value="{{ e }}" {% if event_type == e %}selected{% endif %}>Event: {{ e }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                {% for st in ['ALL', 'UNREVIEWED', 'REVIEWED'] %}
+                <option value="{{ st }}" {% if status == st %}selected{% endif %}>Status: {{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn-obsidian-primary flex-grow-1">Filter</button>
+            <a href="{{ url_for('alerts.alerts_page') }}" class="btn-obsidian-ghost">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Alert Cards -->
+{% if alerts %}
+<div class="d-flex flex-column gap-3 anim-panel">
+    {% for a in alerts %}
+    <div class="glass-panel" style="{% if a.severity == 'CRITICAL' and a.status == 'UNREVIEWED' %}border-color: rgba(248, 113, 113, 0.35);{% endif %}">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div class="flex-grow-1">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="small hash-mono" style="color: var(--text-muted);">#{{ a.id }}</span>
+                    <span class="status-badge badge-{{ a.event_type|lower }}">{{ a.event_type }}</span>
+                    <span class="status-badge sev-{{ a.severity }}">{{ a.severity }}</span>
+                    {% if a.status == 'UNREVIEWED' %}
+                    <span class="status-badge badge-error">UNREVIEWED</span>
+                    {% else %}
+                    <span class="status-badge badge-intact">REVIEWED</span>
+                    {% endif %}
+                </div>
+                <div class="fw-semibold mb-1">{{ a.file_name }}</div>
+                <div class="small hash-mono mb-2">{{ a.file_path }}</div>
+                <div class="small" style="color: var(--text-secondary);">
+                    Detected: {{ a.detected_at }}
+                    {% if a.previous_hash %} &middot; Prev: <span class="hash-mono">{{ a.previous_hash[:14] }}&hellip;</span>{% endif %}
+                    {% if a.current_hash %} &middot; Curr: <span class="hash-mono">{{ a.current_hash[:14] }}&hellip;</span>{% endif %}
+                </div>
+            </div>
+
+            <div>
+                {% if a.status == 'UNREVIEWED' %}
+                <form action="{{ url_for('alerts.mark_reviewed', alert_id=a.id) }}" method="POST">
+                    <button type="submit" class="btn-obsidian-primary btn-sm-obsidian">Mark Reviewed</button>
+                </form>
+                {% else %}
+                <span class="small" style="color: var(--text-muted);">Reviewed {{ a.reviewed_at or '' }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="glass-panel-static empty-state">
+    <i class="bi bi-shield-check" style="color: var(--accent-primary);"></i>
+    <p class="mb-0 small">No security events match the selected filter.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block title %}FIMS. — Your files. Stay protected.{% endblock %}
+
+{% block content %}
+<!-- Hero Experience -->
+<section class="page-header anim-fade-up">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-4">
+        <div>
+            <div class="eyebrow">
+                <span class="eyebrow-accent">&#9679;</span>
+                FILE SECURITY / SYSTEM MONITORING
+            </div>
+            <h1 class="display-heading">Your files. Stay protected.</h1>
+            <p class="lead-subtitle">
+                A focused security workspace that continuously verifies file integrity through cryptographic SHA-256 hashing.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if not monitor_status.running %}
+            <form action="{{ url_for('monitoring.start_monitoring') }}" method="POST">
+                <button type="submit" class="btn-obsidian-primary">
+                    <i class="bi bi-play-fill"></i> Start Monitoring
+                </button>
+            </form>
+            {% else %}
+            <form action="{{ url_for('monitoring.stop_monitoring') }}" method="POST">
+                <button type="submit" class="btn-obsidian-danger">
+                    <i class="bi bi-stop-fill"></i> Stop Monitoring
+                </button>
+            </form>
+            {% endif %}
+
+            <form action="{{ url_for('monitoring.quick_scan_all') }}" method="POST">
+                <button type="submit" class="btn-obsidian-ghost">
+                    <i class="bi bi-search"></i> Quick Scan
+                </button>
+            </form>
+
+            <a href="#overview-details" class="btn-obsidian-ghost">
+                Explore Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Honest Cryptographic Status Strip -->
+    <div class="glass-panel-static mt-4 anim-panel">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-3">
+                <div class="small" style="color: var(--text-muted);">Protection State</div>
+                {% if monitor_status.running %}
+                <div class="fw-semibold small mt-1" style="color: var(--accent-primary);">
+                    <i class="bi bi-shield-check me-1"></i> SHA-256 PROTECTION ACTIVE
+                </div>
+                {% else %}
+                <div class="fw-semibold small mt-1" style="color: var(--text-secondary);">
+                    <i class="bi bi-shield me-1"></i> STANDBY &middot; READY TO MONITOR
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-md-2">
+                <div class="small" style="color: var(--text-muted);">Protected Folders</div>
+                <div class="fw-semibold mt-1">{{ stats.folder_count }}</div>
+            </div>
+            <div class="col-md-3">
+                <div class="small" style="color: var(--text-muted);">Last Integrity Scan</div>
+                <div class="fw-semibold small mt-1 hash-mono" style="color: var(--text-primary);">{{ stats.last_scan_at }}</div>
+            </div>
+            <div class="col-md-4">
+                {% set intact_pct = ((stats.intact_files / stats.total_files) * 100) | round(0) | int if stats.total_files > 0 else 100 %}
+                <div class="d-flex justify-content-between small mb-1">
+                    <span style="color: var(--text-muted);">Overall Integrity</span>
+                    <span style="color: {% if stats.modified_files == 0 and stats.deleted_files == 0 %}var(--accent-primary){% else %}var(--status-danger){% endif %};">
+                        {% if stats.total_files == 0 %}
+                            No Baseline Yet
+                        {% elif stats.modified_files == 0 and stats.deleted_files == 0 and stats.new_files == 0 %}
+                            100% Verified Intact
+                        {% else %}
+                            {{ intact_pct }}% Intact ({{ stats.modified_files + stats.deleted_files + stats.new_files }} changes)
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="integrity-bar-track">
+                    <div class="integrity-bar-fill" style="width: {{ intact_pct if stats.total_files > 0 else 0 }}%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 Minimalist Metric Cards -->
+<section id="overview-details" class="metric-grid anim-fade-up">
+    <div class="metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Monitored Files</span>
+            <span class="metric-icon"><i class="bi bi-files"></i></span>
+        </div>
+        <div class="metric-value">{{ stats.total_files }}</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Modified Files</span>
+            <span class="metric-icon" style="color: {% if stats.modified_files > 0 %}var(--status-danger){% else %}var(--text-secondary){% endif %};"><i class="bi bi-file-earmark-diff"></i></span>
+        </div>
+        <div class="metric-value" style="color: {% if stats.modified_files > 0 %}var(--status-danger){% else %}var(--text-primary){% endif %};">{{ stats.modified_files }}</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-top">
+            <span class="metric-label">New Files</span>
+            <span class="metric-icon" style="color: {% if stats.new_files > 0 %}var(--status-info){% else %}var(--text-secondary){% endif %};"><i class="bi bi-file-earmark-plus"></i></span>
+        </div>
+        <div class="metric-value">{{ stats.new_files }}</div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-top">
+            <span class="metric-label">Deleted Files</span>
+            <span class="metric-icon" style="color: {% if stats.deleted_files > 0 %}var(--status-danger){% else %}var(--text-secondary){% endif %};"><i class="bi bi-trash3"></i></span>
+        </div>
+        <div class="metric-value" style="color: {% if stats.deleted_files > 0 %}var(--status-danger){% else %}var(--text-primary){% endif %};">{{ stats.deleted_files }}</div>
+    </div>
+</section>
+
+<!-- Integrity Chart + Recent Security Events -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="glass-panel h-100 anim-panel">
+            <div class="panel-header">
+                <h2 class="panel-title"><i class="bi bi-pie-chart"></i> Integrity Breakdown</h2>
+                <span class="small" style="color: var(--text-muted);">{{ stats.intact_files }} intact</span>
+            </div>
+            {% if stats.total_files > 0 %}
+            <div style="height: 245px; position: relative;">
+                <canvas id="integrityChart"></canvas>
+            </div>
+            <div id="chart-fallback" class="d-none mt-3 small" style="color: var(--text-secondary);">
+                Intact: {{ stats.intact_files }} &middot; Modified: {{ stats.modified_files }} &middot;
+                New: {{ stats.new_files }} &middot; Deleted: {{ stats.deleted_files }} &middot; Renamed: {{ stats.renamed_files }}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-folder-plus"></i>
+                <p class="mb-3 small">No baselined files yet. Register a directory or launch Demo Mode.</p>
+                <a href="{{ url_for('monitoring.monitoring_page') }}" class="btn-obsidian-primary btn-sm-obsidian">Add Directory</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="glass-panel h-100 anim-panel">
+            <div class="panel-header">
+                <h2 class="panel-title"><i class="bi bi-shield-exclamation"></i> Recent Security Events</h2>
+                <a href="{{ url_for('alerts.alerts_page') }}" class="small text-decoration-none" style="color: var(--accent-primary);">View all &rarr;</a>
+            </div>
+            {% if stats.recent_events %}
+            <div class="obsidian-table-wrap">
+                <table class="obsidian-table">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>File</th>
+                            <th>Severity</th>
+                            <th>Detected</th>
+                            <th>State</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ev in stats.recent_events[:6] %}
+                        <tr>
+                            <td><span class="status-badge badge-{{ ev.event_type|lower }}">{{ ev.event_type }}</span></td>
+                            <td title="{{ ev.file_path }}">{{ ev.file_name }}</td>
+                            <td><span class="status-badge sev-{{ ev.severity }}">{{ ev.severity }}</span></td>
+                            <td class="small" style="color: var(--text-secondary);">{{ ev.detected_at }}</td>
+                            <td class="small" style="color: {% if ev.status == 'UNREVIEWED' %}var(--status-warning){% else %}var(--accent-primary){% endif %};">
+                                {{ ev.status }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-shield-check" style="color: var(--accent-primary);"></i>
+                <p class="mb-0 small">No anomalies detected. All monitored files match their trusted baselines.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Activity Timeline + Trust Boundary Note -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="glass-panel anim-panel">
+            <div class="panel-header">
+                <h2 class="panel-title"><i class="bi bi-clock-history"></i> Recent Activity</h2>
+                <a href="{{ url_for('dashboard.activity_logs') }}" class="small text-decoration-none" style="color: var(--accent-primary);">Full timeline &rarr;</a>
+            </div>
+            {% if stats.recent_activity %}
+            <div class="timeline-list">
+                {% for act in stats.recent_activity[:6] %}
+                <div class="timeline-node">
+                    <div class="timeline-meta">{{ act.timestamp }} &middot; {{ act.action }}</div>
+                    <div class="small mt-1">{{ act.message }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-journal"></i>
+                <p class="mb-0 small">No monitoring activity recorded yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="glass-panel h-100 anim-panel">
+            <div class="panel-header">
+                <h2 class="panel-title"><i class="bi bi-lock"></i> Trust Architecture</h2>
+            </div>
+            <p class="small mb-3" style="color: var(--text-secondary);">
+                Files are read in 64 KB binary chunks via <strong class="text-white">SHA-256</strong> and compared against
+                explicitly authorized baselines stored in SQLite. File contents are never stored or executed.
+            </p>
+            <div class="p-3 rounded-3 small" style="background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.22); color: var(--status-warning);">
+                <strong>Prototype Boundary:</strong> If an attacker can alter both the monitored files and the local
+                SQLite baseline database, integrity verification may be compromised.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const canvas = document.getElementById("integrityChart");
+    if (!canvas) return;
+    if (typeof Chart === "undefined") {
+        canvas.classList.add("d-none");
+        const fb = document.getElementById("chart-fallback");
+        if (fb) fb.classList.remove("d-none");
+        return;
+    }
+
+    new Chart(canvas, {
+        type: "doughnut",
+        data: {
+            labels: ["Intact", "Modified", "New", "Deleted", "Renamed"],
+            datasets: [{
+                data: [
+                    {{ stats.intact_files }},
+                    {{ stats.modified_files }},
+                    {{ stats.new_files }},
+                    {{ stats.deleted_files }},
+                    {{ stats.renamed_files }}
+                ],
+                backgroundColor: ["#a3e635", "#f87171", "#38bdf8", "#ef4444", "#fbbf24"],
+                borderColor: "#101012",
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "70%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: { color: "#a1a1aa", padding: 14, usePointStyle: true, boxWidth: 8 }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
